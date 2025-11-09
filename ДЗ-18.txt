@@ -1,0 +1,199 @@
+using System;
+
+class Program
+{
+    static void Main()
+    {
+        Game game = new Game();
+        game.Start();
+    }
+}
+
+class Game
+{
+    private readonly Random _random = new Random();
+
+    
+    private const int BossMaxHealth = 500;
+    private const int BossMinAttack = 20;
+    private const int BossMaxAttack = 40;
+
+    private const int HeroMaxHealth = 200;
+    private const int HeroMaxMana = 100;
+    private const int HeroBaseAttack = 25;
+
+    private const int FireballCost = 30;
+    private const int FireballDamage = 60;
+    private const int ExplosionDamage = 100;
+    private const int HealAmount = 50;
+    private const int ManaRestoreAmount = 40;
+    private const int MaxHeals = 3;
+
+    private int _bossHealth;
+    private int _heroHealth;
+    private int _heroMana;
+    private int _healsRemaining;
+    private bool _fireballUsed;
+
+    public void Start()
+    {
+        InitializeGame();
+
+        Console.WriteLine("=== БИТВА С БОССОМ ===");
+        Console.WriteLine("Умения героя:");
+        Console.WriteLine("1 - Обычная атака");
+        Console.WriteLine("2 - Огненный шар (тратит ману)");
+        Console.WriteLine("3 - Взрыв (только после огненного шара)");
+        Console.WriteLine("4 - Лечение (восстанавливает здоровье и ману)");
+        Console.WriteLine();
+
+        while (true)
+        {
+            DisplayStatus();
+
+            if (!PlayerTurn())
+            {
+                continue;
+            }
+
+            if (CheckGameOver())
+            {
+                break;
+            }
+
+            BossTurn();
+
+            if (CheckGameOver())
+            {
+                break;
+            }
+        }
+    }
+
+    private void InitializeGame()
+    {
+        _bossHealth = BossMaxHealth;
+        _heroHealth = HeroMaxHealth;
+        _heroMana = HeroMaxMana;
+        _healsRemaining = MaxHeals;
+        _fireballUsed = false;
+    }
+
+    private void DisplayStatus()
+    {
+        Console.WriteLine($"=== СТАТУС ===");
+        Console.WriteLine($"Босс: Здоровье {_bossHealth}/{BossMaxHealth}");
+        Console.WriteLine($"Герой: Здоровье {_heroHealth}/{HeroMaxHealth}, Мана {_heroMana}/{HeroMaxMana}");
+        Console.WriteLine($"Лечения осталось: {_healsRemaining}");
+        Console.WriteLine($"Огненный шар использован: {(_fireballUsed ? "ДА" : "НЕТ")}");
+        Console.WriteLine();
+    }
+
+    private bool PlayerTurn()
+    {
+        Console.Write("Выберите умение (1-4): ");
+        string input = Console.ReadLine();
+
+        switch (input)
+        {
+            case "1": 
+                int damage = HeroBaseAttack;
+                _bossHealth -= damage;
+                Console.WriteLine($" Герой наносит обычную атаку и наносит {damage} урона!");
+                _fireballUsed = false;
+                return true;
+
+            case "2": 
+                if (_heroMana >= FireballCost)
+                {
+                    _heroMana -= FireballCost;
+                    _bossHealth -= FireballDamage;
+                    _fireballUsed = true;
+                    Console.WriteLine($" Герой бросает огненный шар и наносит {FireballDamage} урона!");
+                    Console.WriteLine($"Огненный шар активирован! Теперь доступен Взрыв.");
+                    return true;
+                }
+                else
+                {
+                    Console.WriteLine(" Недостаточно маны для огненного шара!");
+                    return false;
+                }
+
+            case "3": 
+                if (_fireballUsed)
+                {
+                    _bossHealth -= ExplosionDamage;
+                    _fireballUsed = false;
+                    Console.WriteLine($" ГЕРОЙ ВЗРЫВАЕТ ВСЕ ВОКРУГ И НАНОСИТ {ExplosionDamage} урона!");
+                    return true;
+                }
+                else
+                {
+                    Console.WriteLine(" Взрыв можно использовать только после огненного шара!");
+                    return false;
+                }
+
+            case "4": 
+                if (_healsRemaining > 0)
+                {
+                    int oldHealth = _heroHealth;
+                    int oldMana = _heroMana;
+
+                    _heroHealth = Math.Min(_heroHealth + HealAmount, HeroMaxHealth);
+                    _heroMana = Math.Min(_heroMana + ManaRestoreAmount, HeroMaxMana);
+                    _healsRemaining--;
+
+                    Console.WriteLine($" Герой использует лечение!");
+                    Console.WriteLine($"Восстановлено здоровья: {_heroHealth - oldHealth}");
+                    Console.WriteLine($"Восстановлено маны: {_heroMana - oldMana}");
+                    Console.WriteLine($"Осталось лечений: {_healsRemaining}");
+                    _fireballUsed = false;
+                    return true;
+                }
+                else
+                {
+                    Console.WriteLine(" Закончились возможности лечения!");
+                    return false;
+                }
+
+            default:
+                Console.WriteLine(" Неизвестная команда! Герой пропускает ход.");
+                return false;
+        }
+    }
+
+    private void BossTurn()
+    {
+        int bossDamage = _random.Next(BossMinAttack, BossMaxAttack + 1);
+        _heroHealth -= bossDamage;
+        Console.WriteLine($" Босс атакует и наносит {bossDamage} урона!");
+        Console.WriteLine();
+    }
+
+    private bool CheckGameOver()
+    {
+        bool heroDead = _heroHealth <= 0;
+        bool bossDead = _bossHealth <= 0;
+
+        if (heroDead && bossDead)
+        {
+            Console.WriteLine("=== НИЧЬЯ! ===");
+            Console.WriteLine("Герой и Босс убили друг друга одновременно!");
+            return true;
+        }
+        else if (bossDead)
+        {
+            Console.WriteLine("=== ПОБЕДА! ===");
+            Console.WriteLine("Герой победил Босса! Мир спасен!");
+            return true;
+        }
+        else if (heroDead)
+        {
+            Console.WriteLine("=== ПОРАЖЕНИЕ! ===");
+            Console.WriteLine("Босс победил Героя... Мир погрузился во тьму.");
+            return true;
+        }
+
+        return false;
+    }
+}
